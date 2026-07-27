@@ -8,9 +8,11 @@ discover a bounded set of openly accessible scholarly sources, ingest and
 retrieve passages, coordinate a small set of specialised AI roles, and produce
 a structured report whose citations resolve to stored source passages.
 
-> **Project status:** Milestone 1 is complete. The Python foundation and local
-> health command work; source discovery, retrieval, LLMs, and agents are not
-> implemented. Milestone 2 has not started.
+> **Project status:** Milestone 2 is complete. OpenScholar now has a
+> provider-independent local-LLM boundary, a real Ollama HTTP adapter, validated
+> structured output, typed failures, one bounded repair attempt, configurable
+> model profiles, hardware preflight, and an opt-in benchmark. Source discovery,
+> retrieval, and agents are not implemented yet.
 
 ## Development foundation
 
@@ -35,6 +37,23 @@ make check
 
 The health command validates local configuration and returns a JSON report. It
 does not contact the network, an LLM, or a database.
+
+Inspect the model profile selected for this machine without contacting Ollama:
+
+```bash
+uv run openscholar-llm-preflight
+```
+
+After separately installing Ollama and the configured model, run the small live
+benchmark:
+
+```bash
+uv run openscholar-llm-benchmark
+```
+
+The benchmark never installs Ollama or downloads a model. It either prints
+validated JSON containing the model digest, generation settings, latency, and
+available token timing, or exits with a typed failure.
 
 The name “autonomous” means **bounded and inspectable workflow execution**. It
 does not mean unrestricted browsing, unsupervised crawling, or guaranteed truth.
@@ -114,7 +133,7 @@ The intended MVP includes:
 
 ## Free local model profiles
 
-The proposed default is `qwen3.5:9b-q4_K_M` through Ollama. Qwen 3.5 is
+The selected default is `qwen3.5:9b-q4_K_M` through Ollama. Qwen 3.5 is
 Apache-2.0 licensed, and Ollama exposes local schema-constrained structured
 outputs. Model selection remains configuration—not a domain dependency.
 
@@ -127,25 +146,51 @@ outputs. Model selection remains configuration—not a domain dependency.
 Artifact size is not total runtime memory. Ollama, KV cache, embeddings, Qdrant,
 Python, and macOS all need headroom. Although these model tags advertise a much
 larger context window, the initial caps are deliberately conservative: retrieval
-should select evidence instead of filling an enormous prompt. The profiles will
-be benchmarked on declared hardware in Milestone 2. Ollama's general guidance
-recommends larger contexts for broad tool-using agents; this narrower workflow
-starts smaller to protect consumer-memory headroom and raises the cap only when
-evidence and benchmarks justify it.
+should select evidence instead of filling an enormous prompt. Ollama's general
+guidance recommends larger contexts for broad tool-using agents; this narrower
+workflow starts smaller to protect consumer-memory headroom and raises the cap
+only when evidence and benchmarks justify it.
 
-Planned environment-based switching:
+Environment-based switching is implemented:
 
 ```dotenv
 OPENSCHOLAR_LLM_PROVIDER=ollama
+OPENSCHOLAR_LLM_PROFILE=default
 OPENSCHOLAR_LLM_MODEL=qwen3.5:9b-q4_K_M
 OPENSCHOLAR_LLM_CONTEXT_WINDOW=16384
-OPENSCHOLAR_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+OPENSCHOLAR_LLM_TIMEOUT_SECONDS=180
+OPENSCHOLAR_OLLAMA_BASE_URL=http://127.0.0.1:11434
 ```
+
+If profile, model, and context overrides are omitted, physical memory selects a
+named profile. Explicit overrides are accepted, but preflight warns when their
+memory fit can no longer be guaranteed.
 
 For a severely constrained machine, `qwen3.5:2b-q4_K_M` (about 1.9 GB)
 remains an emergency fallback, not the quality baseline. Named quantisation tags
 are used instead of `latest`. Because registry tags can still be repointed, each
-run will also record the resolved Ollama model digest and generation settings.
+model response records the resolved Ollama digest, context cap, temperature,
+timeout, and available token/duration counters.
+
+### Milestone 2 reference hardware
+
+Preflight was run on 2026-07-26 on a MacBook Air (`Mac17,3`) with an Apple M5,
+10 CPU cores, and 16 GiB unified memory. It selected the **Default** profile:
+`qwen3.5:9b-q4_K_M`, 16,384 context, and a 180-second timeout.
+
+Ollama 0.32.4 and the 6.6 GB model were installed after the offline milestone
+checks. The resolved model digest begins `6488c96fa5fa`. A cold benchmark took
+20.284 seconds at 24.74 completion tokens/second; an immediate loaded-model run
+took 24.709 seconds at 19.87 completion tokens/second, with only 0.189 seconds
+spent loading. This tiny six-token benchmark validates the integration and
+records reproducibility metadata; it is not a broad quality or speed claim.
+
+The opt-in live suite passed all four paths on the reference machine:
+
+```bash
+OPENSCHOLAR_RUN_OLLAMA_INTEGRATION=1 uv run pytest \
+  tests/integration/llm/test_ollama_integration.py -q
+```
 
 Qwen 3.5 is multimodal, but the first MVP intentionally exposes text input only;
 image and table understanding remain out of scope.

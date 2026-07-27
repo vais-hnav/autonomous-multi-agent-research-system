@@ -309,3 +309,55 @@ why silently falling back to `INFO` would hide a configuration mistake.
 Add a unit test proving that `OPENSCHOLAR_APP_NAME=OpenScholarDev` appears as the
 health report's `service` value. Do not change production code unless the test
 demonstrates that the existing environment configuration does not support it.
+
+## Milestone 2 — Local LLM boundary
+
+**Started:** 2026-07-25
+**Completed:** 2026-07-26
+**Status:** Complete
+
+### What was built
+
+- Added an async `LanguageModel` protocol that does not import Ollama types.
+- Added immutable, validated model request, response, and metadata values.
+- Added typed unavailable, timeout, and invalid-output failures.
+- Added exactly one bounded repair attempt for schema-invalid answers.
+- Added a scripted fake model so unit tests need no network, Ollama process, or
+  model download.
+- Added a real Ollama HTTP adapter that uses the local API while containing all
+  provider-specific JSON inside the adapter.
+- Added environment-selected model profiles, deterministic memory-based
+  selection, hardware preflight, and a small opt-in benchmark.
+- Added offline adapter tests and a separately gated live integration suite for
+  success, unavailable, timeout, and invalid-output behavior.
+
+### Beginner mental model
+
+The protocol is a wall socket. Application code uses the socket without knowing
+which provider supplies it. The fake and the Ollama adapter fit the same socket,
+so tests replace a slow external dependency with a predictable local object. If
+the first answer does not fit the requested Pydantic shape, the caller gets one
+repair try before the failure becomes explicit.
+
+### Reference-machine decision
+
+The 16 GiB Apple M5 MacBook Air selects the Default profile:
+`qwen3.5:9b-q4_K_M`, 16,384 context, and 180-second timeout. Ollama 0.32.4 and
+the 6.6 GB model were installed locally. A cold benchmark took 20.284 seconds
+at 24.74 completion tokens/second and captured digest
+`6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7`.
+An immediate loaded-model run took 24.709 seconds at 19.87 completion
+tokens/second, with 0.189 seconds of load time. The answer contains only six
+completion tokens, so this proves the integration rather than model quality or
+representative throughput.
+
+### Verification
+
+```bash
+make check
+uv run pre-commit run --all-files
+uv run openscholar-llm-preflight
+```
+
+The default suite passes 24 tests and skips four opt-in live-Ollama tests.
+With `OPENSCHOLAR_RUN_OLLAMA_INTEGRATION=1`, all four live tests pass.

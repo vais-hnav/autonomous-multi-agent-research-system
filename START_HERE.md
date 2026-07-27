@@ -379,5 +379,69 @@ The Git repository, `uv` environment, package structure, configuration,
 structured logging, health command, pre-commit hook, and first tests now exist.
 The package can also be built as a wheel and source archive.
 
-This milestone does not search papers or call an LLM. Milestone 2 will begin
-only after the learner explicitly starts it.
+This milestone does not search papers or call an LLM.
+
+## 14. Milestone 2: the local LLM boundary
+
+Milestone 2 ran from 2026-07-25 to 2026-07-26. Its job was to stop the rest of
+OpenScholar from depending directly on Ollama.
+
+Think of a wall socket. An appliance depends on the socket's agreed shape, not
+on the power station behind the wall. In this project:
+
+- `LanguageModel` is the socket shape;
+- `ModelRequest` is the validated input;
+- `StructuredModelResponse` is the validated output and model identity; and
+- `FakeLanguageModel` is a safe test power source that needs no Ollama or model
+  download.
+
+`OllamaLanguageModel` is the real power source. It calls Ollama's local HTTP API,
+checks that the configured model is installed, records its digest, requests a
+JSON answer shaped like a Pydantic schema, and validates that answer again
+inside Python.
+
+The flow is:
+
+1. Application code creates a `ModelRequest`.
+2. It asks the `LanguageModel` socket for a particular output shape.
+3. The fake or Ollama adapter returns JSON.
+4. Pydantic checks every field and allowed value.
+5. Valid output becomes a typed Python object.
+6. Invalid output gets one repair attempt, then stops with an explicit error.
+
+There are three expected failure labels:
+
+- `ModelUnavailableError`: Ollama cannot be reached or the model is missing;
+- `ModelTimeoutError`: the local call exceeded its time limit; and
+- `InvalidModelOutputError`: Ollama replied, but the response was not valid.
+
+These labels matter because the next milestone can react safely. A missing
+model should not be mistaken for a bad answer, and a bad answer should not be
+retried forever.
+
+The configuration supports Lightweight, Default, and Strong profiles. A
+preflight command uses physical memory to choose one unless the environment
+explicitly overrides it:
+
+```bash
+uv run openscholar-llm-preflight
+```
+
+On the 16 GiB Apple M5 reference MacBook Air, it selects the Default
+`qwen3.5:9b-q4_K_M` profile with a 16,384-token context cap. The cap is a safety
+budget, not a goal to fill.
+
+The live command is:
+
+```bash
+uv run openscholar-llm-benchmark
+```
+
+It does not install or download anything. Ollama 0.32.4 and the selected 6.6 GB
+model are now installed separately. The benchmark successfully talks to the
+model, records its exact digest and settings, and returns validated JSON. The
+first cold call took about 20 seconds. Four real-Ollama integration tests also
+passed; they remain opt-in so normal tests stay fast and offline.
+
+Milestone 2 does not search papers, retrieve evidence, or create agents. It
+only builds the safe local-model doorway that Milestone 3 can use.
