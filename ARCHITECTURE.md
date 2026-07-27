@@ -701,7 +701,8 @@ justify its added latency and failure surface.
 
 ### ADR-004: Local model and embedding baseline
 
-- **Status:** Proposed; confirm against the user's hardware in M2
+- **Status:** Accepted on 2026-07-26 for the local-model boundary; embedding
+  choice remains provisional until retrieval evaluation
 - **Decision:** Default to Ollama `qwen3.5:9b-q4_K_M`, with 4B and 27B profiles,
   and `BAAI/bge-small-en-v1.5` for English passage embeddings. Select all through
   environment variables. Record the resolved model digest and generation
@@ -710,6 +711,14 @@ justify its added latency and failure surface.
   profiles; BGE small is inexpensive enough for a learning project.
 - **Trade-off:** Small models may need repair and the English embedding model
   intentionally defers multilingual retrieval.
+- **M2 validation:** Hardware preflight selected the Default profile on a
+  16 GiB Apple M5 MacBook Air. The provider-independent protocol, standard
+  library Ollama HTTP adapter, fake, typed failures, one schema repair, digest
+  and generation metadata, and opt-in benchmark are implemented. Ollama 0.32.4
+  and the selected 6.6 GB model were then installed locally; all four live
+  integration paths passed. The cold six-token benchmark took 20.284 seconds at
+  24.74 completion tokens/second. This validates the boundary and is not treated
+  as a representative model-performance evaluation.
 
 ### ADR-005: Abstract evidence policy
 

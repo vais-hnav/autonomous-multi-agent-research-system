@@ -3,7 +3,7 @@
 > For a plain-English explanation of the project and terminology, begin with
 > [START_HERE.md](START_HERE.md).
 
-**Current phase:** Milestone 1 complete; Milestone 2 not started
+**Current phase:** Milestone 2 complete; Milestone 3 not started
 **Portfolio scope:** Milestones 0–15
 **Legend:** ✅ complete · 🟡 active/in review · ⬜ pending
 
@@ -58,7 +58,7 @@ logging, `.env.example`, and a minimal health command or endpoint.
 **Exit criteria:** Fresh setup is documented; health path, unit tests, lint, and
 type checks pass; no paid key or large model download is required.
 
-### ⬜ Milestone 2 — Local LLM boundary
+### ✅ Milestone 2 — Local LLM boundary
 
 **Outcome:** Application code can request validated structured output without
 depending on Ollama types.
@@ -67,9 +67,24 @@ depending on Ollama types.
 schema output, timeouts, typed failures, one repair attempt, environment model
 switching, and hardware preflight/benchmark.
 
+**Completed on 2026-07-26:** Provider-independent async protocol; immutable
+request, response, and reproducibility metadata; real Ollama HTTP adapter;
+schema validation; typed unavailable, timeout, and invalid-output failures; one
+bounded repair; scripted offline fake; environment-selected profiles; hardware
+preflight; opt-in benchmark; and offline plus opt-in integration tests.
+
 **Exit criteria:** Unit contract tests pass offline; opt-in Ollama integration
 test covers success/unavailable/timeout/invalid-output paths; selected hardware
 profile is documented.
+
+**Acceptance evidence:** `make check` and
+`uv run pre-commit run --all-files` pass. The default test run has 24 passing
+tests and four deliberately skipped live-Ollama cases. Preflight selected the
+Default 16 GiB profile on the reference Apple M5 MacBook Air. After local
+installation, all four opt-in Ollama integration cases passed. The cold
+benchmark took 20.284 seconds and recorded the resolved model digest and
+24.74 completion tokens/second; the tiny six-token sample is an integration
+measurement, not a general performance claim.
 
 ### ⬜ Milestone 3 — Single-agent evidence slice
 

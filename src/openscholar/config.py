@@ -4,7 +4,10 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field, HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from openscholar.llm.profiles import ModelProfileName
 
 type LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
@@ -31,6 +34,12 @@ class Settings(BaseSettings):
     environment: Environment = Environment.DEVELOPMENT
     log_level: LogLevel = "INFO"
     json_logs: bool = True
+    llm_provider: Literal["ollama"] = "ollama"
+    llm_profile: ModelProfileName | None = None
+    llm_model: str | None = None
+    llm_context_window: int | None = Field(default=None, ge=2_048, le=32_768)
+    llm_timeout_seconds: float = Field(default=180.0, gt=0, le=600)
+    ollama_base_url: HttpUrl = HttpUrl("http://127.0.0.1:11434")
 
 
 @lru_cache(maxsize=1)

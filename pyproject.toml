@@ -10,6 +10,8 @@ dependencies = [
 
 [project.scripts]
 openscholar-health = "openscholar.health:main"
+openscholar-llm-benchmark = "openscholar.llm.benchmark:main"
+openscholar-llm-preflight = "openscholar.llm.preflight:main"
 
 [build-system]
 requires = ["uv_build>=0.11.31,<0.12.0"]
@@ -29,6 +31,9 @@ addopts = [
     "--import-mode=importlib",
     "--strict-config",
     "--strict-markers",
+]
+markers = [
+    "integration: opt-in test that requires a running local service",
 ]
 testpaths = ["tests"]
 
