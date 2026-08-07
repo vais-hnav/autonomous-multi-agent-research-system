@@ -29,6 +29,8 @@ class ModelPreflightReport(BaseModel):
     provider: Literal["ollama"]
     model: str = Field(min_length=1)
     context_window: int = Field(ge=2_048)
+    max_output_tokens: int = Field(ge=1)
+    thinking_enabled: bool
     timeout_seconds: float = Field(gt=0)
     base_url: str = Field(min_length=1)
     supported: bool
@@ -100,6 +102,8 @@ def build_model_preflight_report(
         provider=settings.llm_provider,
         model=settings.llm_model or selected_profile.model,
         context_window=settings.llm_context_window or selected_profile.context_window,
+        max_output_tokens=settings.llm_max_output_tokens,
+        thinking_enabled=settings.llm_thinking,
         timeout_seconds=settings.llm_timeout_seconds,
         base_url=str(settings.ollama_base_url).rstrip("/"),
         supported=supported,

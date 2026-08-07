@@ -10,6 +10,7 @@ dependencies = [
 
 [project.scripts]
 openscholar-health = "openscholar.health:main"
+openscholar-evidence-demo = "openscholar.evidence.demo:main"
 openscholar-llm-benchmark = "openscholar.llm.benchmark:main"
 openscholar-llm-preflight = "openscholar.llm.preflight:main"
 

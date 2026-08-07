@@ -3,9 +3,11 @@
 > This is the detailed technical blueprint. New readers should begin with
 > [START_HERE.md](START_HERE.md).
 
-**Status:** Milestone 0 accepted
-**Last updated:** 2026-07-24
-**Implementation status:** Milestone 1 foundation complete; no research workflow
+**Status:** Milestone 4 source architecture implemented; Milestone 5 active
+**Last updated:** 2026-08-05
+**Implementation status:** Verified arXiv baseline plus normalized arXiv/OpenAlex
+discovery, provenance, exact-ID deduplication, and no-spend controls exist;
+document ingestion is in progress
 
 ## 1. Product definition
 

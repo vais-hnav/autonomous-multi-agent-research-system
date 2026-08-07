@@ -101,6 +101,8 @@ def test_ollama_adapter_returns_validated_output_and_metadata() -> None:
     assert response.metadata.provider == "ollama"
     assert response.metadata.digest == "sha256:abc123"
     assert response.metadata.context_window == 16_384
+    assert response.metadata.max_output_tokens == 2_048
+    assert response.metadata.thinking_enabled is False
     assert response.metadata.temperature == 0
     assert response.metadata.timeout_seconds == 5
     assert response.metadata.completion_tokens == 5
@@ -109,7 +111,11 @@ def test_ollama_adapter_returns_validated_output_and_metadata() -> None:
     chat_payload = transport.calls[1][2]
     assert chat_payload is not None
     assert chat_payload["stream"] is False
+    assert chat_payload["think"] is False
     assert chat_payload["format"] == AnswerSchema.model_json_schema()
+    options = chat_payload["options"]
+    assert isinstance(options, dict)
+    assert options["num_predict"] == 2_048
 
 
 def test_ollama_adapter_reports_unavailable_service() -> None:

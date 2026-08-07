@@ -3,7 +3,7 @@
 > For a plain-English explanation of the project and terminology, begin with
 > [START_HERE.md](START_HERE.md).
 
-**Current phase:** Milestone 2 complete; Milestone 3 not started
+**Current phase:** Milestone 5 active — document ingestion
 **Portfolio scope:** Milestones 0–15
 **Legend:** ✅ complete · 🟡 active/in review · ⬜ pending
 
@@ -86,7 +86,7 @@ benchmark took 20.284 seconds and recorded the resolved model digest and
 24.74 completion tokens/second; the tiny six-token sample is an integration
 measurement, not a general performance claim.
 
-### ⬜ Milestone 3 — Single-agent evidence slice
+### ✅ Milestone 3 — Single-agent evidence slice
 
 **Outcome:** One focused question produces a basic cited answer from one real
 source connector, creating the baseline for later comparisons.
@@ -97,13 +97,28 @@ one researcher/writer call; an evidence brief of at most 800 words; and a small
 referential/excerpt citation primitive. No uploads, embeddings, vector database,
 LangGraph, API, or UI belong in this slice.
 
+**Completed on 2026-08-05:** Provider-independent connector contract and fake;
+bounded real arXiv Atom adapter; stable normalised sources and abstract evidence;
+one structured researcher/writer call; deterministic citation resolution and
+800-word gate; explicit verified, insufficient-evidence, execution-failure, and
+verification-failure results; adversarial and empty-result fixtures; and a live
+command-line demo.
+
 **Exit criteria:** A reproducible demo answers one fixture question or returns
 `completed_insufficient_evidence`; citations resolve to exact stored passages;
 connector/model fakes cover unit tests; prompt injection and empty-result
 fixtures fail safely. M7 later generalises and hardens this primitive rather
 than implementing a second incompatible citation path.
 
-### ⬜ Milestone 4 — Source connector architecture
+**Acceptance evidence:** `make check` and pre-commit pass with 42 offline tests
+passing and five opt-in integrations skipped. The live arXiv integration test
+passes. The fixed live demo selected three arXiv abstracts, made one local model
+call with thinking disabled, produced a 281-word verified brief in 24.455
+seconds, and recorded the resolved model digest. Two earlier over-broad demo
+runs timed out safely without publishing a report; their result led to the
+three-results-per-query limit and bounded 2,048-token non-thinking generation.
+
+### ✅ Milestone 4 — Source connector architecture
 
 **Outcome:** Two structured scholarly sources behave through the same
 normalised contract.
@@ -114,12 +129,25 @@ caching, access notes, timeouts, bounded retries, anonymous and optional-free-ke
 paths, quota preflight/fail-closed no-spend enforcement, and connector-specific
 integration tests.
 
+**Completed on 2026-08-05:** Real arXiv and anonymous/optional-key OpenAlex
+connectors; exact DOI/arXiv/OpenAlex aliases; deterministic cross-source merge
+with field provenance; visible partial-outage warnings; conservative request
+spacing; in-memory TTL caches; bounded transient retries; access notes; and
+fail-closed OpenAlex quota handling. Keyed search preflights daily allowance and
+refuses accounts with prepaid balance; anonymous search cannot reach paid usage.
+
 **Exit criteria:** arXiv and OpenAlex return valid `SourceRecord` objects; the
 same DOI/arXiv work is merged with aliases preserved; partial outages are
 visible and recoverable; OpenAlex free-quota exhaustion cannot trigger paid
 usage and returns an explicit state.
 
-### ⬜ Milestone 5 — Document ingestion
+**Acceptance evidence:** 50 offline tests pass and six opt-in integrations skip
+by default. Combined live arXiv and anonymous OpenAlex integration tests pass in
+1.91 seconds. Unit fixtures prove exact-identifier merging, non-merging on title
+similarity alone, cached responses, partial outages, 429 handling, exhausted
+daily allowance, and prepaid-balance refusal.
+
+### 🟡 Milestone 5 — Document ingestion
 
 **Outcome:** Supported content becomes immutable, idempotent, traceable chunks.
 

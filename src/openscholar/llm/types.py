@@ -21,6 +21,8 @@ class ModelMetadata(BaseModel):
     model: str = Field(min_length=1)
     digest: str | None = None
     context_window: int | None = Field(default=None, ge=2_048)
+    max_output_tokens: int | None = Field(default=None, ge=1)
+    thinking_enabled: bool | None = None
     temperature: float | None = Field(default=None, ge=0)
     timeout_seconds: float | None = Field(default=None, gt=0)
     total_duration_ns: int | None = Field(default=None, ge=0)
