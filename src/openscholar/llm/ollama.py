@@ -105,6 +105,8 @@ class OllamaLanguageModel:
     base_url: str
     model: str
     context_window: int
+    max_output_tokens: int = 2_048
+    thinking: bool = False
     timeout_seconds: float = 180.0
     transport: _JsonTransport = field(default_factory=_UrllibJsonTransport)
 
@@ -118,6 +120,9 @@ class OllamaLanguageModel:
             raise ValueError(msg)
         if self.context_window < 2_048:
             msg = "Ollama context window must be at least 2048"
+            raise ValueError(msg)
+        if self.max_output_tokens <= 0:
+            msg = "Ollama maximum output tokens must be greater than zero"
             raise ValueError(msg)
         if self.timeout_seconds <= 0:
             msg = "Ollama timeout must be greater than zero"
@@ -186,9 +191,11 @@ class OllamaLanguageModel:
                 {"role": "user", "content": request.user_prompt},
             ],
             "stream": False,
+            "think": self.thinking,
             "format": output_schema.model_json_schema(),
             "options": {
                 "num_ctx": self.context_window,
+                "num_predict": self.max_output_tokens,
                 "temperature": 0,
             },
         }
@@ -208,6 +215,8 @@ class OllamaLanguageModel:
                 model=response.model,
                 digest=digest,
                 context_window=self.context_window,
+                max_output_tokens=self.max_output_tokens,
+                thinking_enabled=self.thinking,
                 temperature=0,
                 timeout_seconds=self.timeout_seconds,
                 total_duration_ns=response.total_duration,

@@ -8,11 +8,11 @@ discover a bounded set of openly accessible scholarly sources, ingest and
 retrieve passages, coordinate a small set of specialised AI roles, and produce
 a structured report whose citations resolve to stored source passages.
 
-> **Project status:** Milestone 2 is complete. OpenScholar now has a
-> provider-independent local-LLM boundary, a real Ollama HTTP adapter, validated
-> structured output, typed failures, one bounded repair attempt, configurable
-> model profiles, hardware preflight, and an opt-in benchmark. Source discovery,
-> retrieval, and agents are not implemented yet.
+> **Project status:** Milestones 3 and 4 are complete; Milestone 5 is active.
+> OpenScholar can search real arXiv and OpenAlex records through one contract,
+> merge exact DOI/arXiv aliases with provenance preserved, stop before OpenAlex
+> can use paid credit, and produce the verified arXiv-abstract baseline brief.
+> Document ingestion, retrieval, and multi-agent orchestration are not complete.
 
 ## Development foundation
 
@@ -55,6 +55,22 @@ The benchmark never installs Ollama or downloads a model. It either prints
 validated JSON containing the model digest, generation settings, latency, and
 available token timing, or exits with a typed failure.
 
+Run the live Milestone 3 evidence demo after Ollama and the configured model are
+available:
+
+```bash
+uv run openscholar-evidence-demo
+```
+
+The demo contacts the public arXiv API, selects three records per query, makes
+one local structured model call, and prints a report only if its citation and
+800-word gates pass. It never downloads a model or uses a paid service.
+
+OpenAlex search defaults to its anonymous allowance. An optional free key may be
+set with `OPENSCHOLAR_OPENALEX_API_KEY`, but no-spend mode first checks the daily
+allowance and refuses keyed access when a prepaid balance exists. Keys remain
+local secrets and are never placed in model prompts.
+
 The name “autonomous” means **bounded and inspectable workflow execution**. It
 does not mean unrestricted browsing, unsupervised crawling, or guaranteed truth.
 
@@ -85,10 +101,10 @@ limitation—not a plausible-sounding completion.
 
 ### First executable slice
 
-The first working research slice in Milestone 3 is deliberately smaller than
+The completed first research slice in Milestone 3 is deliberately smaller than
 the portfolio MVP: one focused question, arXiv only, 3–8 selected works, and a
-Markdown evidence brief of at most 800 words. It will use one model-backed
-research step and deterministic citation checks. It will not yet include
+Markdown evidence brief of at most 800 words. It uses one model-backed
+research step and deterministic citation checks. It does not yet include
 uploads, OpenAlex, embeddings, Qdrant, LangGraph, FastAPI, or Streamlit.
 
 The accepted evidence policy permits clearly labelled abstract-level
@@ -158,6 +174,8 @@ OPENSCHOLAR_LLM_PROVIDER=ollama
 OPENSCHOLAR_LLM_PROFILE=default
 OPENSCHOLAR_LLM_MODEL=qwen3.5:9b-q4_K_M
 OPENSCHOLAR_LLM_CONTEXT_WINDOW=16384
+OPENSCHOLAR_LLM_MAX_OUTPUT_TOKENS=2048
+OPENSCHOLAR_LLM_THINKING=false
 OPENSCHOLAR_LLM_TIMEOUT_SECONDS=180
 OPENSCHOLAR_OLLAMA_BASE_URL=http://127.0.0.1:11434
 ```

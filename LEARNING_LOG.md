@@ -361,3 +361,98 @@ uv run openscholar-llm-preflight
 
 The default suite passes 24 tests and skips four opt-in live-Ollama tests.
 With `OPENSCHOLAR_RUN_OLLAMA_INTEGRATION=1`, all four live tests pass.
+
+## Milestone 3 — Single-agent evidence slice
+
+**Started:** 2026-07-27
+**Completed:** 2026-08-05
+**Status:** Complete — verified live arXiv evidence slice
+
+### First slice
+
+- Added a small async `SourceConnector` protocol with no arXiv response types.
+- Added a bounded `SourceSearchRequest` allowing 1–8 results from one query.
+- Added an immutable `SourceRecord` containing normalised identity, title,
+  canonical URL, retrieval time, authors, publication date, and optional
+  abstract.
+- Derived `source_id` deterministically from connector name and native source
+  ID instead of asking a model to invent identity.
+- Rejected blank required fields, relative/non-HTTP URLs, timezone-free
+  retrieval timestamps, and over-limit requests.
+- Added a scripted fake connector so the application slice can be tested before
+  the real arXiv network adapter exists.
+
+### Beginner mental model
+
+The connector protocol is another wall socket. OpenScholar asks the socket for
+normalised scholarly records; a fake supplies predictable records during tests,
+and the next slice will plug in arXiv. Retrieved abstracts remain inert,
+untrusted text. They are stored as data and are never treated as instructions.
+
+### Completed vertical path
+
+- Added a bounded real arXiv Atom adapter with response-size, HTTPS, timeout,
+  XML, URL, identifier, field-length, and timestamp checks.
+- Added labelled abstract evidence whose ID is derived from the stable source ID,
+  evidence tier, and exact stored text.
+- Added one structured researcher/writer call. Retrieved text is wrapped as
+  untrusted JSON data and the model receives no tools.
+- Added a deterministic publication gate. Unknown evidence IDs, broken source
+  relationships, and reports over 800 words cannot be published.
+- Added explicit `completed_verified`, `completed_insufficient_evidence`,
+  `failed_execution`, and `failed_verification` results.
+- Added offline fakes for success, empty search, connector failure, and a prompt
+  injection that attempts to cite a fabricated ID.
+- Added an opt-in live arXiv integration test and the
+  `openscholar-evidence-demo` command.
+
+### Real demo result and adjustment
+
+The first two end-to-end attempts safely reached the 180-second model timeout
+and published nothing. Eight abstracts were initially too broad, and reducing
+to three abstracts alone did not help because Qwen's thinking mode remained
+enabled by default. The final runtime contract therefore selects three results
+per query, disables hidden thinking for this synthesis task, and caps output at
+2,048 tokens. The next run completed in 24.455 seconds and produced a verified
+281-word brief from three real arXiv abstracts. The exact installed model digest
+was recorded.
+
+Default verification now passes 42 tests and skips five opt-in integrations.
+The real arXiv integration also passes separately.
+
+## Milestone 4 — Source connector architecture
+
+**Started:** 2026-08-05
+**Completed:** 2026-08-05
+**Status:** Complete
+
+### What was implemented
+
+- Added a real OpenAlex Works search adapter without importing provider SDK
+  response types into the domain.
+- Reconstructed OpenAlex's inverted abstract index deterministically, but marked
+  it discovery-only rather than silently expanding the accepted evidence policy.
+- Added DOI, arXiv, and OpenAlex aliases and merged records only when an exact
+  alias overlaps. Matching titles alone never merge.
+- Preserved contributing connector records, field provenance, and access notes
+  in the canonical merged source.
+- Added conservative request spacing, TTL caching, timeouts, and at most one
+  transient retry by default to both real connectors.
+- Added multi-source search that keeps successful results and exposes typed
+  warnings when another connector is unavailable.
+- Added anonymous and optional-free-key OpenAlex paths. Keyed search checks the
+  current free daily allowance and refuses any account with prepaid balance;
+  anonymous access has no payment instrument and a conservative local cap.
+- Added provider-specific offline tests and opt-in live integrations. The final
+  combined live check passed for both arXiv and OpenAlex.
+
+The default suite now passes 50 tests and skips six opt-in live integrations.
+
+## Milestone 5 — Document ingestion
+
+**Started:** 2026-08-05
+**Status:** Active
+
+The next work turns supported local or permitted remote content into immutable,
+checksummed documents and stable chunks. No parser is allowed to execute content
+or silently accept unsupported media.

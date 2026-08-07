@@ -93,6 +93,8 @@ async def _run_configured_benchmark() -> ModelBenchmarkReport:
         base_url=preflight.base_url,
         model=preflight.model,
         context_window=preflight.context_window,
+        max_output_tokens=preflight.max_output_tokens,
+        thinking=preflight.thinking_enabled,
         timeout_seconds=preflight.timeout_seconds,
     )
     return await run_model_benchmark(model, preflight)

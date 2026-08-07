@@ -445,3 +445,81 @@ passed; they remain opt-in so normal tests stay fast and offline.
 
 Milestone 2 does not search papers, retrieve evidence, or create agents. It
 only builds the safe local-model doorway that Milestone 3 can use.
+
+## 15. Milestone 3: the first source doorway
+
+Milestone 3 ran from 2026-07-27 to 2026-08-05. It now produces one small, cited
+research brief from real arXiv abstract evidence.
+
+The wall-socket idea from Milestone 2 appears again:
+
+- `SourceConnector` is the agreed search socket;
+- `SourceSearchRequest` is one query plus a hard result limit;
+- `SourceRecord` is the normalised paper information returned through the
+  socket; and
+- `FakeSourceConnector` supplies predictable papers without using the network.
+
+A source record currently contains the provider name, provider's native paper
+ID, title, canonical URL, retrieval time, authors, publication date, and
+optional abstract. Its stable OpenScholar ID is calculated from the provider
+and native ID:
+
+```text
+connector + native ID → SHA-256 → stable source ID
+```
+
+The AI model does not create IDs, validate URLs, decide limits, or invent
+missing metadata. Deterministic Python performs those jobs.
+
+Abstract text is untrusted data. Storing an abstract does not give it permission
+to issue commands, call Ollama, access files, or change the research question.
+
+The completed path works like this:
+
+```text
+question → 1–3 arXiv queries → 3–8 papers → labelled abstract evidence
+         → one local model call → deterministic citation check → report or stop
+```
+
+The model may choose only evidence IDs from the supplied catalogue. Python then
+resolves each ID to its stored abstract and source. If an abstract tells the
+model to reveal prompts or cite a made-up ID, that text receives no new powers;
+the deterministic gate blocks the invalid report. Empty results return
+`completed_insufficient_evidence` without calling the model.
+
+The live command is:
+
+```bash
+uv run openscholar-evidence-demo
+```
+
+It uses public arXiv plus local Ollama. The accepted reference run used three
+abstracts and produced a verified 281-word brief. It does not install or
+download anything.
+
+## 16. Milestone 4: more than one source
+
+Milestone 4 added OpenAlex behind the same source socket. The difficult part was
+not merely making another web request. The project had to recognize when arXiv
+and OpenAlex describe the same paper, retain where every metadata field came
+from, respect free quotas, cache safely, and show partial outages instead of
+hiding them.
+
+OpenScholar now merges records only when an exact DOI or arXiv identifier
+matches. A similar title is not enough. It also remembers which connector
+supplied each field. If OpenAlex is unavailable while arXiv succeeds, the arXiv
+results remain usable and the OpenAlex failure stays visible as a warning.
+
+OpenAlex currently has a freemium API. The default connector uses anonymous
+access, which has no payment method. If a free key is configured, OpenScholar
+checks the remaining daily allowance first and refuses the request when prepaid
+credit exists. This is what “fail closed, no spend” means: uncertainty stops the
+request instead of risking a charge.
+
+## 17. Milestone 5: turning files into stable evidence pieces
+
+Milestone 5 is now active. It will accept only supported PDF, Markdown, plain
+text, and permitted HTML inputs; enforce file and text limits; calculate a
+checksum; record parser and chunker versions; and create stable chunk IDs.
+Reading the same unchanged content twice must not create duplicate documents or
+chunks. Malformed or instruction-like text remains inert data.
